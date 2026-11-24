@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 # import Experiments
 
 from Code.UtilityCode.UWB import UWB
+from Code.UtilityCode.los_labels import los_label
 from Code.UtilityCode.Transformation_Matrix_Fucntions import inv_transformation_matrix,transformation_matrix_from_rot_vect
 
 from pathlib import Path
@@ -395,12 +396,19 @@ class Measurement:
         return uwb_error
 
     def get_uwb_LOS(self, sigma_d, factor=2):
-        los_state = np.zeros(len(self.uwb.sampled_d))
+        """Return the two-sided LOS label (1.0 = LOS) of the sampled UWB ranges.
+
+        Delegates to :func:`Code.UtilityCode.los_labels.los_label`.
+
+        Args:
+            sigma_d: LOS range noise standard deviation (m).
+            factor: Threshold multiplier on ``sigma_d``. Defaults to 2.
+
+        Returns:
+            np.ndarray: Float array, 1.0 = LOS, 0.0 = NLOS.
+        """
         self.get_uwb_distances()
-        for i in range(len(self.uwb.sampled_d)):
-            if np.abs(self.uwb.sampled_d[i]  - self.uwb.real_d[i]) < factor*sigma_d:
-                los_state[i] = 1
-        return los_state
+        return los_label(self.uwb.sampled_d, self.uwb.real_d, sigma_d, factor, two_sided=True)
 
     #------------------
     # VIO processing
